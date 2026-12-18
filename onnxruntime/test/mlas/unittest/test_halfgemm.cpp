@@ -314,6 +314,12 @@ void RunKleidiAIWithoutOutputProcessorCases(const HalfGemmCase* test_cases, size
 
 }  // namespace
 
+#if defined(__APPLE__) && TARGET_OS_OSX && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
+TEST(HalfGemm, MacOSArm64Fp16Acceleration) {
+  EXPECT_TRUE(MlasFp16AccelerationSupported());
+}
+#endif
+
 TEST(HalfGemm, ZeroKInitializesBiasAndRunsOutputProcessor) {
   constexpr size_t M = 3;
   constexpr size_t N = 4;

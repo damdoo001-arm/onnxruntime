@@ -83,6 +83,7 @@
 #if defined(__APPLE__)
 #if defined(CPUIDINFO_ARCH_ARM)
 
+#include <TargetConditionals.h>
 #include <sys/sysctl.h>
 
 #endif  // defined(CPUIDINFO_ARCH_ARM)
@@ -368,7 +369,10 @@ void CPUIDInfo::ArmAppleInit() {
   } else
 #endif  // defined(CPUINFO_SUPPORTED)
   {
-    // No fallback detection attempted now. Add if needed.
+#if TARGET_OS_OSX && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
+    // Universal macOS builds disable cpuinfo, but the arm64 slice targets FP16.
+    has_fp16_ = true;
+#endif
   }
 }
 
