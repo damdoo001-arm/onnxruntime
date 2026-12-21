@@ -21,6 +21,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/main.cc" [=[
 int main() { return OrtGetApiBase()->GetApi(ORT_API_VERSION) == nullptr; }
 ]=])
 add_executable(consumer "${CMAKE_CURRENT_BINARY_DIR}/main.cc")
+unset(ORT_INCLUDE_DIR CACHE)
 find_path(ORT_INCLUDE_DIR onnxruntime/onnxruntime_c_api.h
   PATHS "${ORT_INSTALL_PREFIX}/include" NO_DEFAULT_PATH NO_CACHE REQUIRED)
 target_include_directories(consumer PRIVATE "${ORT_INCLUDE_DIR}")
