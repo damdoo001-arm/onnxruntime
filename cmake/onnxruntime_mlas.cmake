@@ -771,7 +771,7 @@ else()
         endif()
 
         if (NOT APPLE OR (CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT PLATFORM_NAME STREQUAL "macabi"))
-          list(APPEND mlas_platform_srcs
+          set(mlas_fp16_srcs
             ${MLAS_SRC_DIR}/aarch64/HalfGemmKernelNeon.S
             ${MLAS_SRC_DIR}/activate_fp16.cpp
             ${MLAS_SRC_DIR}/dwconv.cpp
@@ -789,9 +789,28 @@ else()
             ${MLAS_SRC_DIR}/gelu_neon_fp16.h
             ${MLAS_SRC_DIR}/gelu_neon_fp16.cpp
           )
+          if (APPLE)
+            set_source_files_properties(${MLAS_SRC_DIR}/aarch64/HalfGemmKernelNeon.S
+              PROPERTIES COMPILE_FLAGS "-march=armv8.2-a+fp16")
+          endif()
+          # Guard the macOS sources with the same per-slice compiler features as their callers.
+          foreach(src IN LISTS mlas_fp16_srcs)
+            if (APPLE AND src MATCHES "\\.cpp$")
+              get_filename_component(name "${src}" NAME)
+              set(unit "${CMAKE_CURRENT_BINARY_DIR}/mlas_fp16/${name}")
+              file(CONFIGURE OUTPUT "${unit}" CONTENT [=[
+#include "mlas.h"
+#ifdef MLAS_F16VEC_INTRINSICS_SUPPORTED
+#include "@src@"
+#endif
+]=] @ONLY)
+              list(APPEND mlas_platform_srcs "${unit}")
+            else()
+              list(APPEND mlas_platform_srcs "${src}")
+            endif()
+          endforeach()
         endif()
 
-        # macOS arm64 already targets FP16. Source flags would also reach the shared x86_64 sources.
         if (NOT APPLE)
           list(APPEND mlas_platform_srcs
             ${MLAS_SRC_DIR}/aarch64/QgemmS8S8KernelSmmla.S

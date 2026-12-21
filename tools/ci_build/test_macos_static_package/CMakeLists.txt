@@ -30,5 +30,6 @@ foreach(arch IN ITEMS arm64 x86_64)
     message(FATAL_ERROR "Missing installed MLAS target for ${arch}")
   endif()
   add_custom_command(TARGET consumer POST_BUILD
+    COMMAND lipo "$<TARGET_FILE:onnxruntime::onnxruntime_mlas_${arch}>" -verify_arch "${arch}"
     COMMAND lipo "$<TARGET_FILE:consumer>" -verify_arch "${arch}" VERBATIM)
 endforeach()

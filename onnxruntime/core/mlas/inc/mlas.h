@@ -106,7 +106,7 @@ Abstract:
 
 #if (!defined(_MSC_VER)) || (_MSC_VER >= 1930)
 #if defined(MLAS_TARGET_ARM64) || defined(MLAS_TARGET_ARM64EC)
-#if !defined(__APPLE__) || TARGET_OS_OSX
+#if !defined(__APPLE__) || (TARGET_OS_OSX && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC))
 #define MLAS_F16VEC_INTRINSICS_SUPPORTED
 #endif
 #endif // ARM64
