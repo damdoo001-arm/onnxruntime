@@ -2050,7 +2050,6 @@ else()
         find_dependency(ONNX)\n\
         find_dependency(re2)\n\
         find_dependency(flatbuffers)\n\
-        find_dependency(cpuinfo)\n\
         find_dependency(protobuf)\n\
         find_dependency(Boost COMPONENTS mp11)\n\
         find_dependency(Microsoft.GSL 4.0)\n\
@@ -2064,6 +2063,9 @@ else()
         add_library(safeint_interface IMPORTED INTERFACE)\n\
         target_include_directories(safeint_interface INTERFACE ${safeint_SOURCE_DIR})\n\
         ")
+    if(CPUINFO_SUPPORTED)
+      string(APPEND PROJECT_CONFIG_CONTENT "find_dependency(cpuinfo)\n")
+    endif()
     include("${CMAKE_CURRENT_LIST_DIR}/onnxruntime_telemetry_config.cmake")
   endif()
 

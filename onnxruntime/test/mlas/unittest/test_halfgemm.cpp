@@ -314,9 +314,13 @@ void RunKleidiAIWithoutOutputProcessorCases(const HalfGemmCase* test_cases, size
 
 }  // namespace
 
-#if defined(__APPLE__) && TARGET_OS_OSX && defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC)
+#if defined(__APPLE__) && TARGET_OS_OSX && defined(MLAS_TARGET_ARM64) && !defined(BUILD_MLAS_NO_ONNXRUNTIME)
 TEST(HalfGemm, MacOSArm64Fp16Acceleration) {
+  MLAS_BACKEND_KERNEL_SELECTOR_CONFIG config{};
+  config.use_kleidiai = false;
   EXPECT_TRUE(MlasFp16AccelerationSupported());
+  EXPECT_TRUE(MlasHalfGemmAccelerationSupported(&config));
+  EXPECT_NE(MlasHalfGemmGetDispatch(), &MlasHalfGemmDispatchDefault);
 }
 #endif
 
