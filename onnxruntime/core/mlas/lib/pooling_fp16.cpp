@@ -295,7 +295,6 @@ MlasPoolFp16HWC(
         }
 
         if (c > 0) {
-            // possible over read by 7 bytes
             MLAS_FLOAT16X4 MaximumVector0 = PoolInit16x4<AggregationType>();
             size_t cnt = 0;
 
@@ -303,7 +302,7 @@ MlasPoolFp16HWC(
                 if (Input[k] == nullptr) {
                     continue;
                 }
-                MLAS_FLOAT16X4 InputVector0 = MlasLoadFloat16x4(&Input[k][ChannelOffset]);
+                MLAS_FLOAT16X4 InputVector0 = MlasLoadPartialFloat16x4(&Input[k][ChannelOffset], c);
                 MaximumVector0 = PoolAggregate16x4<AggregationType>(MaximumVector0, InputVector0);
                 cnt++;
             }

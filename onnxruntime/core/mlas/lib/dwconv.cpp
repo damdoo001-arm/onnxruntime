@@ -77,8 +77,8 @@ MlasConvDepthwiseKernel(
             size_t ChannelKernelOffset = ChannelOffset;
 
             for (size_t k = 0; k < KernelSize; k++) {
-                MLAS_FLOAT16X4 InputValue = MlasLoadFloat16x4(&Input[k][ChannelOffset]);
-                MLAS_FLOAT16X4 FilterValue = MlasLoadFloat16x4(&Filter[ChannelKernelOffset]);
+                MLAS_FLOAT16X4 InputValue = MlasLoadPartialFloat16x4(&Input[k][ChannelOffset], c);
+                MLAS_FLOAT16X4 FilterValue = MlasLoadPartialFloat16x4(&Filter[ChannelKernelOffset], c);
 
                 Accumulator = MlasMultiplyAddFloat16(InputValue, FilterValue, Accumulator);
                 ChannelKernelOffset += Channels;

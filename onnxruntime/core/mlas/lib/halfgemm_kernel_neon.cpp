@@ -16,6 +16,7 @@ Abstract:
 
 #include "mlasi.h"
 #include "halfgemm.h"
+#include "fp16_common.h"
 
 #include "arm_neon.h"
 
@@ -162,18 +163,39 @@ MlasHalfGemmKernel<MLAS_HALF_GEMM_KERNEL_NEON>(
     size_t ldb,
     const bool ZeroMode)
 {
-    MlasHalfGemmKernelNeon(
-        CountM,
-        CountN,
-        CountK,
-        C,
-        ldc,
-        Bias,
-        A,
-        lda,
-        B,
-        ldb,
-        ZeroMode);
+    // The assembly reads 16 columns of B and bias even for a partial tile.
+    const size_t full = CountN - CountN % 16;
+    if (full != 0) {
+        MlasHalfGemmKernelNeon(CountM, full, CountK, C, ldc, Bias, A, lda, B, ldb, ZeroMode);
+    }
+
+    constexpr size_t max_rows = MLAS_HALF_GEMM_KERNEL_NEON::KernelMaxM;
+    const size_t rows = std::min(CountM, max_rows);
+    for (size_t n = full; n < CountN; n += 8) {
+        const size_t count = std::min<size_t>(8, CountN - n);
+        const auto load = [count](const _mlas_fp16_* src) {
+            if (count == 8) {
+                return MlasLoadFloat16x8(src);
+            }
+            if (count >= 4) {
+                return vcombine_f16(MlasLoadFloat16x4(src), MlasLoadPartialFloat16x4(src + 4, count - 4));
+            }
+            return vcombine_f16(MlasLoadPartialFloat16x4(src, count), MlasZeroFloat16x4());
+        };
+        MLAS_FLOAT16X8 sums[max_rows];
+        std::fill_n(sums, rows, Bias ? load(Bias + n) : MlasZeroFloat16x8());
+        for (size_t k = 0; k < CountK; ++k) {
+            const auto b = load(B + k * ldb + n);
+            for (size_t m = 0; m < rows; ++m) {
+                sums[m] = MlasMultiplyAddFloat16(b, MlasBroadcastFloat16x8(A + m * lda + k), sums[m]);
+            }
+        }
+        for (size_t m = 0; m < rows; ++m) {
+            auto* dst = C + m * ldc + n;
+            const auto result = ZeroMode ? sums[m] : MlasAddFloat16(load(dst), sums[m]);
+            std::memcpy(dst, &result, count * sizeof(*dst));
+        }
+    }
 }
 
 
@@ -183,5 +205,5 @@ const MLAS_HALFGEMM_DISPATCH MlasHalfGemmDispatchNeon = {
     MlasHalfGemmConvertPackB<MLAS_HALF_GEMM_KERNEL_NEON>,
     MLAS_HALF_GEMM_KERNEL_NEON::PackedK,
     MLAS_HALF_GEMM_KERNEL_NEON::KernelMaxM,
-    32 // kernel may read beyond buffer end by 32 bytes
+    32 // Preserve the packed buffer size for existing callers
 };

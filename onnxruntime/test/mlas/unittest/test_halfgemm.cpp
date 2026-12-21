@@ -329,6 +329,29 @@ TEST(HalfGemm, MacOSArm64Fp16Acceleration) {
 }
 #endif
 
+TEST(HalfGemm, UnpaddedColumnTail) {
+  MatrixGuardBuffer<MLAS_FP16> b, bias;
+  MLAS_BACKEND_KERNEL_SELECTOR_CONFIG config{};
+  config.use_kleidiai = false;
+  const MLAS_FP16 one(1.0f);
+  for (size_t n = 1; n <= 31; ++n) {
+    std::vector<MLAS_FP16> output(n);
+    MLAS_HALF_GEMM_DATA_PARAMS data{};
+    data.BackendKernelSelectorConfig = &config;
+    data.A = &one;
+    data.lda = 1;
+    const auto* input = b.GetBuffer(n);
+    data.B = input;
+    data.Bias = bias.GetBuffer(n, true);
+    data.ldb = data.ldc = n;
+    data.C = output.data();
+    MlasHalfGemmBatch(1, n, 1, 1, &data, nullptr);
+    for (size_t j = 0; j < n; ++j) {
+      EXPECT_EQ(output[j], input[j]);
+    }
+  }
+}
+
 TEST(HalfGemm, ZeroKInitializesBiasAndRunsOutputProcessor) {
   constexpr size_t M = 3;
   constexpr size_t N = 4;
