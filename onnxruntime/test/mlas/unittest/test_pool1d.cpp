@@ -8,7 +8,34 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "mlas.h"
+#include "test_util.h"
+#include "core/mlas/lib/mlasi.h"
+
+#ifdef MLAS_F16VEC_INTRINSICS_SUPPORTED
+TEST(MlasPool1D, UnpaddedFp16Channels) {
+  if (!MlasFp16AccelerationSupported()) {
+    GTEST_SKIP();
+  }
+  MatrixGuardBuffer<MLAS_FP16> input, filter, output;
+  for (size_t c : {1, 2, 3, 9, 10, 11}) {
+    const auto* x = input.GetBuffer(c);
+    auto* w = filter.GetBuffer(c, true);
+    auto* y = output.GetBuffer(c, true);
+    const MLAS_FP16* padded[] = {nullptr, x, w};
+    MlasNhwcMaxPool(padded, y, c, 1, 3);
+    EXPECT_TRUE(std::equal(y, y + c, x));
+    MlasNhwcAvgPool(padded, y, c, 1, 3);
+    for (size_t i = 0; i < c; ++i) {
+      EXPECT_EQ(y[i], MLAS_FP16(x[i].ToFloat() / 2));
+      w[i] = MLAS_FP16(static_cast<float>(i + 1));
+    }
+    MlasConvDepthwise(&x, w, nullptr, y, c, 1, 1, nullptr);
+    for (size_t i = 0; i < c; ++i) {
+      EXPECT_EQ(y[i], MLAS_FP16(x[i].ToFloat() * w[i].ToFloat()));
+    }
+  }
+}
+#endif
 
 TEST(MlasPool1D, LargeOverlappingWindows) {
   struct Shape {

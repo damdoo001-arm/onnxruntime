@@ -2041,9 +2041,12 @@ else()
   set(PROJECT_CONFIG_CONTENT "@PACKAGE_INIT@\n")
 
   if (NOT onnxruntime_BUILD_SHARED_LIB)
-  string(APPEND PROJECT_CONFIG_CONTENT
-        "include(CMakeFindDependencyMacro)\n\
-        find_dependency(absl)\n\
+    string(APPEND PROJECT_CONFIG_CONTENT "include(CMakeFindDependencyMacro)\n")
+    if(CPUINFO_SUPPORTED)
+      string(APPEND PROJECT_CONFIG_CONTENT "find_dependency(cpuinfo)\n")
+    endif()
+    string(APPEND PROJECT_CONFIG_CONTENT
+        "find_dependency(absl)\n\
         find_dependency(date)\n\
         find_dependency(Eigen3)\n\
         find_dependency(nlohmann_json)\n\
@@ -2063,9 +2066,6 @@ else()
         add_library(safeint_interface IMPORTED INTERFACE)\n\
         target_include_directories(safeint_interface INTERFACE ${safeint_SOURCE_DIR})\n\
         ")
-    if(CPUINFO_SUPPORTED)
-      string(APPEND PROJECT_CONFIG_CONTENT "find_dependency(cpuinfo)\n")
-    endif()
     include("${CMAKE_CURRENT_LIST_DIR}/onnxruntime_telemetry_config.cmake")
   endif()
 

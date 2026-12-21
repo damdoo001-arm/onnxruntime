@@ -330,24 +330,31 @@ TEST(HalfGemm, MacOSArm64Fp16Acceleration) {
 #endif
 
 TEST(HalfGemm, UnpaddedColumnTail) {
-  MatrixGuardBuffer<MLAS_FP16> b, bias;
+  // Converting A forces a second K panel, which reads back the first panel's output.
+  constexpr size_t M = 7, K = 513;
+  std::vector<float> a(M * K, 1.0f);
+  std::fill_n(a.begin(), K, 2.0f);
+  const std::vector<MLAS_FP16> half_a(a.begin(), a.end());
+  MatrixGuardBuffer<MLAS_FP16> b, bias, output;
   MLAS_BACKEND_KERNEL_SELECTOR_CONFIG config{};
   config.use_kleidiai = false;
-  const MLAS_FP16 one(1.0f);
+  MLAS_HALF_GEMM_DATA_PARAMS data{};
+  data.BackendKernelSelectorConfig = &config;
+  data.lda = K;
   for (size_t n = 1; n <= 31; ++n) {
-    std::vector<MLAS_FP16> output(n);
-    MLAS_HALF_GEMM_DATA_PARAMS data{};
-    data.BackendKernelSelectorConfig = &config;
-    data.A = &one;
-    data.lda = 1;
-    const auto* input = b.GetBuffer(n);
+    auto* input = b.GetBuffer(K * n);
+    std::fill_n(input, K * n, MLAS_FP16(1.0f));
     data.B = input;
-    data.Bias = bias.GetBuffer(n, true);
+    data.Bias = bias.GetBuffer(n);
     data.ldb = data.ldc = n;
-    data.C = output.data();
-    MlasHalfGemmBatch(1, n, 1, 1, &data, nullptr);
-    for (size_t j = 0; j < n; ++j) {
-      EXPECT_EQ(output[j], input[j]);
+    for (bool convert : {false, true}) {
+      data.AIsfp32 = convert;
+      data.A = convert ? static_cast<const void*>(a.data()) : half_a.data();
+      data.C = output.GetBuffer(M * n, true);
+      MlasHalfGemmBatch(M, n, K, 1, &data, nullptr);
+      for (size_t j = 0; j < M * n; ++j) {
+        EXPECT_EQ(data.C[j], MLAS_FP16(K * a[(j / n) * K] + data.Bias[j % n].ToFloat()));
+      }
     }
   }
 }
