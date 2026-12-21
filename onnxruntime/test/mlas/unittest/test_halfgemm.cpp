@@ -343,7 +343,10 @@ TEST(HalfGemm, UnpaddedColumnTail) {
   data.lda = K;
   for (size_t n = 1; n <= 31; ++n) {
     auto* input = b.GetBuffer(K * n);
-    std::fill_n(input, K * n, MLAS_FP16(1.0f));
+    std::fill_n(input, (K - 1) * n, MLAS_FP16(1.0f));
+    for (size_t col = 0; col < n; ++col) {
+      input[(K - 1) * n + col] = MLAS_FP16(static_cast<float>(col + 2));
+    }
     data.B = input;
     data.Bias = bias.GetBuffer(n);
     data.ldb = data.ldc = n;
@@ -353,7 +356,8 @@ TEST(HalfGemm, UnpaddedColumnTail) {
       data.C = output.GetBuffer(M * n, true);
       MlasHalfGemmBatch(M, n, K, 1, &data, nullptr);
       for (size_t j = 0; j < M * n; ++j) {
-        EXPECT_EQ(data.C[j], MLAS_FP16(K * a[(j / n) * K] + data.Bias[j % n].ToFloat()));
+        const float sum = static_cast<float>(K + j % n + 1) * a[(j / n) * K];
+        EXPECT_EQ(data.C[j], MLAS_FP16(sum + data.Bias[j % n].ToFloat()));
       }
     }
   }
