@@ -768,7 +768,9 @@ else()
             ${MLAS_SRC_DIR}/sbgemm_kernel_neon.cpp
             PROPERTIES COMPILE_FLAGS " -march=armv8.2-a+bf16 "
           )
+        endif()
 
+        if (NOT APPLE OR (CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT PLATFORM_NAME STREQUAL "macabi"))
           list(APPEND mlas_platform_srcs
             ${MLAS_SRC_DIR}/aarch64/HalfGemmKernelNeon.S
             ${MLAS_SRC_DIR}/activate_fp16.cpp
