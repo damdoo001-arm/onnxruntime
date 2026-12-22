@@ -2041,16 +2041,18 @@ else()
   set(PROJECT_CONFIG_CONTENT "@PACKAGE_INIT@\n")
 
   if (NOT onnxruntime_BUILD_SHARED_LIB)
-  string(APPEND PROJECT_CONFIG_CONTENT
-        "include(CMakeFindDependencyMacro)\n\
-        find_dependency(absl)\n\
+    string(APPEND PROJECT_CONFIG_CONTENT "include(CMakeFindDependencyMacro)\n")
+    if(CPUINFO_SUPPORTED)
+      string(APPEND PROJECT_CONFIG_CONTENT "find_dependency(cpuinfo)\n")
+    endif()
+    string(APPEND PROJECT_CONFIG_CONTENT
+        "find_dependency(absl)\n\
         find_dependency(date)\n\
         find_dependency(Eigen3)\n\
         find_dependency(nlohmann_json)\n\
         find_dependency(ONNX)\n\
         find_dependency(re2)\n\
         find_dependency(flatbuffers)\n\
-        find_dependency(cpuinfo)\n\
         find_dependency(protobuf)\n\
         find_dependency(Boost COMPONENTS mp11)\n\
         find_dependency(Microsoft.GSL 4.0)\n\
