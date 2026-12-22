@@ -334,6 +334,9 @@ TEST(HalfGemm, UnpaddedColumnTail) {
   constexpr size_t M = 7, K = 513;
   std::vector<float> a(M * K, 1.0f);
   std::fill_n(a.begin(), K, 2.0f);
+  for (size_t row = 0; row < M; ++row) {
+    a[row * K + K - 1] = 3.0f;
+  }
   const std::vector<MLAS_FP16> half_a(a.begin(), a.end());
   MatrixGuardBuffer<MLAS_FP16> b, bias, output;
   MLAS_BACKEND_KERNEL_SELECTOR_CONFIG config{};
@@ -353,10 +356,10 @@ TEST(HalfGemm, UnpaddedColumnTail) {
     for (bool convert : {false, true}) {
       data.AIsfp32 = convert;
       data.A = convert ? static_cast<const void*>(a.data()) : half_a.data();
-      data.C = output.GetBuffer(M * n, true);
+      data.C = output.GetBuffer(M * n);
       MlasHalfGemmBatch(M, n, K, 1, &data, nullptr);
       for (size_t j = 0; j < M * n; ++j) {
-        const float sum = static_cast<float>(K + j % n + 1) * a[(j / n) * K];
+        const float sum = (K - 1) * a[(j / n) * K] + 3.0f * static_cast<float>(j % n + 2);
         EXPECT_EQ(data.C[j], MLAS_FP16(sum + data.Bias[j % n].ToFloat()));
       }
     }
